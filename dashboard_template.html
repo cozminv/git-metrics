@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contributor Statistics</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --success: #059669;
+      --warning: #d97706;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+      --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: linear-gradient(180deg, #eef2ff 0%, var(--bg) 220px, var(--bg) 100%);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .wrap { max-width: 1400px; margin: 0 auto; padding: 24px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between;
+      align-items: flex-end; margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); margin-top: 6px; font-size: 0.95rem; }
+    .meta { text-align: right; color: var(--muted); font-size: 0.85rem; }
+    .meta strong { color: var(--text); }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .kpi .label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi .value { font-size: 1.65rem; font-weight: 700; margin-top: 4px; }
+    .kpi .hint { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .panel h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .panel h2 span { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+
+    .scope-tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+    }
+    .scope-tab {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: 0.15s ease;
+    }
+    .scope-tab:hover { border-color: var(--accent); }
+    .scope-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .scope-desc { color: var(--muted); font-size: 0.85rem; margin: -8px 0 16px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .chart-box { position: relative; height: 300px; }
+    .chart-box.tall { height: 360px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    tr:hover td { background: #f8fafc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .bar-cell { min-width: 120px; }
+    .mini-bar {
+      height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden;
+    }
+    .mini-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+
+    .contributor-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .contributor-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #fafbff;
+    }
+    .contributor-card h3 { margin: 0 0 4px; font-size: 1.05rem; }
+    .contributor-card .email-line { color: var(--muted); font-size: 0.8rem; margin-bottom: 12px; }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+      font-size: 0.85rem;
+    }
+    .stat-grid div { display: flex; justify-content: space-between; gap: 8px; }
+    .stat-grid strong { font-variant-numeric: tabular-nums; }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip {
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #1e40af;
+    }
+
+    .exclusions {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .exclusions code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding: 24px 0 8px;
+    }
+
+    .notice {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+      color: #92400e;
+    }
+    .notice code { background: #fef3c7; padding: 2px 6px; border-radius: 4px; }
+
+    .merge-rules { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .merge-rule {
+      display: grid;
+      grid-template-columns: minmax(140px, 1fr) minmax(220px, 2fr) auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .merge-rule input {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    .merge-rule button, .merge-actions button {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .merge-rule button:hover, .merge-actions button:hover { border-color: var(--accent); }
+    .merge-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .merge-hint { color: var(--muted); font-size: 0.82rem; margin-top: 8px; }
+
+    .email-autocomplete { position: relative; width: 100%; }
+    .email-autocomplete input { width: 100%; }
+    .email-suggestions {
+      position: absolute;
+      z-index: 20;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      max-height: 200px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+    .email-suggestion {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: transparent;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--text);
+    }
+    .email-suggestion:hover, .email-suggestion:focus {
+      background: var(--accent-soft);
+      outline: none;
+    }
+
+    @media (max-width: 700px) {
+      .merge-rule { grid-template-columns: 1fr; }
+      .meta { text-align: left; }
+      .chart-box { height: 260px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Contributor Statistics</h1>
+        <p class="subtitle">Git history, line churn, and current code ownership</p>
+      </div>
+      <div class="meta" id="meta"></div>
+    </header>
+
+    <div class="notice" id="blame-notice" hidden></div>
+
+    <div class="panel" id="merge-panel">
+      <h2>Identity merging <span>browser only — localStorage</span></h2>
+      <p class="merge-hint">Group multiple emails under one label. Rules are saved in this browser and applied to all charts below.</p>
+      <div class="merge-rules" id="merge-rules"></div>
+      <div class="merge-actions">
+        <button type="button" id="merge-add">Add rule</button>
+        <button type="button" id="merge-reset">Reset rules</button>
+      </div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="scope-tabs" id="scope-tabs"></div>
+    <p class="scope-desc" id="scope-desc"></p>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Commits <span>all branches</span></h2>
+        <div class="chart-box"><canvas id="chart-commits"></canvas></div>
+      </div>
+      <div class="panel">
+        <h2>Current ownership <span>git blame</span></h2>
+        <div class="chart-box"><canvas id="chart-blame"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Historical lines added <span>lifetime churn</span></h2>
+        <div class="chart-box"><canvas id="chart-added"></canvas></div>
+      </div>
+      <div class="panel">
+        <h2>Historical lines deleted</h2>
+        <div class="chart-box"><canvas id="chart-deleted"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Monthly commits <span>non-merge</span></h2>
+      <div class="chart-box tall"><canvas id="chart-monthly"></canvas></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Weekday activity</h2>
+        <div class="chart-box"><canvas id="chart-weekday"></canvas></div>
+      </div>
+      <div class="panel">
+        <h2>Retention ratio <span>blame lines / historical added</span></h2>
+        <p class="scope-desc" id="retention-notice" hidden></p>
+        <div class="chart-box"><canvas id="chart-retention"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Summary table</h2>
+      <div style="overflow-x:auto">
+        <table id="summary-table">
+          <thead>
+            <tr>
+              <th>Email</th>
+              <th class="num">Commits</th>
+              <th class="num">Merges</th>
+              <th class="num">Added</th>
+              <th class="num">Deleted</th>
+              <th class="num">Net</th>
+              <th class="num">Blame lines</th>
+              <th class="num">Share</th>
+              <th class="num">Avg +/commit</th>
+              <th>Active</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="exclusions" id="exclusions"></p>
+    </div>
+
+    <div class="panel">
+      <h2>Contributor profiles</h2>
+      <div class="contributor-cards" id="contributor-cards"></div>
+    </div>
+
+    <footer>
+      Generated by <code>git-metrics</code> — re-run anytime to refresh.
+    </footer>
+  </div>
+
+  <script>
+    const RAW_METRICS = /*__METRICS_JSON__*/;
+    const SCOPES = /*__SCOPES_JSON__*/;
+    const MERGE_STORAGE_KEY = "git-metrics-identity-merges";
+    const WEEKDAY_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+    const PALETTE = [
+      "#2563eb", "#7c3aed", "#059669", "#d97706", "#dc2626",
+      "#0891b2", "#be185d", "#4f46e5", "#65a30d", "#ea580c",
+    ];
+
+    let activeScope = "code";
+    let mergeRules = loadMergeRules();
+    let viewCache = null;
+    let viewCacheKey = "";
+    const charts = {};
+
+    function fmt(n) {
+      return (n ?? 0).toLocaleString("en-US");
+    }
+
+    function pct(part, total) {
+      if (!total) return "0%";
+      return ((part / total) * 100).toFixed(1) + "%";
+    }
+
+    function normalizeEmail(email) {
+      return (email || "").toLowerCase().trim();
+    }
+
+    function loadMergeRules() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(MERGE_STORAGE_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveMergeRules(rules) {
+      localStorage.setItem(MERGE_STORAGE_KEY, JSON.stringify(rules));
+      viewCache = null;
+      viewCacheKey = "";
+    }
+
+    function resolveKey(email, rules) {
+      const norm = normalizeEmail(email);
+      for (const rule of rules) {
+        const emails = (rule.emails || []).map((e) => normalizeEmail(e)).filter(Boolean);
+        if (emails.includes(norm)) {
+          return (rule.label || "").trim() || email;
+        }
+      }
+      return email;
+    }
+
+    function mergeCounterMap(map, rules) {
+      const out = {};
+      for (const [email, value] of Object.entries(map || {})) {
+        const key = resolveKey(email, rules);
+        out[key] = (out[key] || 0) + (value || 0);
+      }
+      return out;
+    }
+
+    function mergeNestedCounterMaps(map, rules) {
+      const out = {};
+      for (const [email, inner] of Object.entries(map || {})) {
+        const key = resolveKey(email, rules);
+        if (!out[key]) out[key] = {};
+        for (const [dir, count] of Object.entries(inner || {})) {
+          out[key][dir] = (out[key][dir] || 0) + count;
+        }
+      }
+      return out;
+    }
+
+    function mergeAuthors(authors, rules) {
+      const merged = {};
+      const weekdayLabels = WEEKDAY_ORDER;
+
+      for (const [email, author] of Object.entries(authors || {})) {
+        const key = resolveKey(email, rules);
+        if (!merged[key]) {
+          merged[key] = {
+            commits: 0,
+            merge_commits: 0,
+            lines_added: 0,
+            lines_deleted: 0,
+            net_lines: 0,
+            file_touches: 0,
+            avg_added_per_commit: 0,
+            avg_deleted_per_commit: 0,
+            monthly: {},
+            weekday: {},
+            names: [],
+            emails: [],
+            first_commit: null,
+            last_commit: null,
+            top_directories: {},
+          };
+        }
+        const target = merged[key];
+        target.commits += author.commits || 0;
+        target.merge_commits += author.merge_commits || 0;
+        target.lines_added += author.lines_added || 0;
+        target.lines_deleted += author.lines_deleted || 0;
+        target.file_touches += author.file_touches || 0;
+        if (!target.emails.includes(email)) target.emails.push(email);
+
+        for (const name of author.names || author.aliases || []) {
+          if (!target.names.includes(name)) target.names.push(name);
+        }
+        for (const [month, count] of Object.entries(author.monthly || {})) {
+          target.monthly[month] = (target.monthly[month] || 0) + count;
+        }
+        for (const day of weekdayLabels) {
+          target.weekday[day] = (target.weekday[day] || 0) + (author.weekday?.[day] || 0);
+        }
+        for (const [dir, stats] of Object.entries(author.top_directories || {})) {
+          if (!target.top_directories[dir]) target.top_directories[dir] = { added: 0, deleted: 0 };
+          target.top_directories[dir].added += stats.added || 0;
+          target.top_directories[dir].deleted += stats.deleted || 0;
+        }
+        if (author.first_commit && (!target.first_commit || author.first_commit < target.first_commit)) {
+          target.first_commit = author.first_commit;
+        }
+        if (author.last_commit && (!target.last_commit || author.last_commit > target.last_commit)) {
+          target.last_commit = author.last_commit;
+        }
+      }
+
+      for (const author of Object.values(merged)) {
+        author.net_lines = author.lines_added - author.lines_deleted;
+        author.avg_added_per_commit = Math.round(author.lines_added / Math.max(author.commits, 1));
+        author.avg_deleted_per_commit = Math.round(author.lines_deleted / Math.max(author.commits, 1));
+      }
+      return merged;
+    }
+
+    function getViewMetrics() {
+      const cacheKey = JSON.stringify(mergeRules);
+      if (viewCache && viewCacheKey === cacheKey) return viewCache;
+
+      if (!mergeRules.length) {
+        viewCache = RAW_METRICS;
+        viewCacheKey = cacheKey;
+        return viewCache;
+      }
+
+      const scopes = {};
+      for (const [scopeName, scope] of Object.entries(RAW_METRICS.scopes || {})) {
+        scopes[scopeName] = {
+          blame_lines: mergeCounterMap(scope.blame_lines, mergeRules),
+          blame_files: mergeCounterMap(scope.blame_files, mergeRules),
+          historical_added: mergeCounterMap(scope.historical_added, mergeRules),
+          historical_deleted: mergeCounterMap(scope.historical_deleted, mergeRules),
+          historical_touches: mergeCounterMap(scope.historical_touches, mergeRules),
+          top_directories_blame: mergeNestedCounterMaps(scope.top_directories_blame, mergeRules),
+        };
+      }
+
+      viewCache = {
+        ...RAW_METRICS,
+        authors: mergeAuthors(RAW_METRICS.authors, mergeRules),
+        scopes,
+      };
+      viewCacheKey = cacheKey;
+      return viewCache;
+    }
+
+    function metrics() {
+      return getViewMetrics();
+    }
+
+    function authorList() {
+      const m = metrics();
+      return Object.keys(m.authors).sort(
+        (a, b) => m.authors[b].commits - m.authors[a].commits
+      );
+    }
+
+    function scopeData() {
+      const m = metrics();
+      return m.scopes[activeScope] || m.scopes.all || {};
+    }
+
+    function hasBlameData() {
+      const allScope = metrics().scopes?.all || {};
+      return Object.values(allScope.blame_lines || {}).some((value) => value > 0);
+    }
+
+    function renderBlameNotice() {
+      const notice = document.getElementById("blame-notice");
+      if (hasBlameData()) {
+        notice.hidden = true;
+        return;
+      }
+      notice.hidden = false;
+      notice.innerHTML =
+        "Blame and retention metrics are empty in this report. " +
+        "Run a full <code>git-metrics</code> generate (without <code>--skip-blame</code>) " +
+        "to populate current code ownership.";
+    }
+
+    function destroyChart(id) {
+      if (charts[id]) {
+        charts[id].destroy();
+        delete charts[id];
+      }
+    }
+
+    function renderMeta() {
+      const m = metrics();
+      const s = m.snapshot;
+      const elapsed = m.elapsed_display
+        ? `<div><strong>Generation time:</strong> ${m.elapsed_display}</div>`
+        : "";
+      document.getElementById("meta").innerHTML = `
+        <div><strong>Generated:</strong> ${m.generated_at}</div>
+        ${elapsed}
+        <div><strong>Branch:</strong> ${s.branch}</div>
+        <div><strong>Ref:</strong> ${s.ref} @ ${s.commit_hash.slice(0, 12)}</div>
+        <div><strong>Snapshot date:</strong> ${s.commit_date}</div>
+      `;
+    }
+
+    function renderKpis() {
+      const m = metrics();
+      const s = m.snapshot;
+      const authors = authorList();
+      const scope = scopeData();
+      const blameTotal = Object.values(scope.blame_lines || {}).reduce((a, b) => a + b, 0);
+      const commitsTotal = authors.reduce((sum, a) => sum + m.authors[a].commits, 0);
+
+      document.getElementById("kpis").innerHTML = `
+        <div class="kpi"><div class="label">Contributors</div><div class="value">${authors.length}</div></div>
+        <div class="kpi"><div class="label">Total commits</div><div class="value">${fmt(s.total_commits)}</div><div class="hint">${fmt(s.total_commits_no_merges)} non-merge</div></div>
+        <div class="kpi"><div class="label">Tracked text files</div><div class="value">${fmt(s.tracked_text_files)}</div></div>
+        <div class="kpi"><div class="label">Physical lines</div><div class="value">${fmt(s.physical_lines)}</div></div>
+        <div class="kpi"><div class="label">Blame lines (scope)</div><div class="value">${fmt(blameTotal)}</div></div>
+        <div class="kpi"><div class="label">Commits (authors)</div><div class="value">${fmt(commitsTotal)}</div></div>
+        ${m.elapsed_display ? `<div class="kpi"><div class="label">Generation time</div><div class="value">${m.elapsed_display}</div></div>` : ""}
+      `;
+    }
+
+    function renderScopeTabs() {
+      const container = document.getElementById("scope-tabs");
+      container.innerHTML = "";
+      SCOPES.forEach((scope) => {
+        const btn = document.createElement("button");
+        btn.className = "scope-tab" + (scope.name === activeScope ? " active" : "");
+        btn.textContent = scope.label;
+        btn.title = scope.description;
+        btn.onclick = () => {
+          activeScope = scope.name;
+          renderScopeTabs();
+          renderAll();
+        };
+        container.appendChild(btn);
+      });
+      const current = SCOPES.find((s) => s.name === activeScope);
+      document.getElementById("scope-desc").textContent = current ? current.description : "";
+    }
+
+    function makeDoughnut(canvasId, labels, data) {
+      destroyChart(canvasId);
+      const ctx = document.getElementById(canvasId);
+      charts[canvasId] = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels,
+          datasets: [{
+            data,
+            backgroundColor: labels.map((_, i) => PALETTE[i % PALETTE.length]),
+            borderWidth: 2,
+            borderColor: "#fff",
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom" },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.label}: ${fmt(ctx.raw)} (${pct(ctx.raw, data.reduce((a,b)=>a+b,0))})`,
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function makeBar(canvasId, labels, datasets, stacked = false) {
+      destroyChart(canvasId);
+      const ctx = document.getElementById(canvasId);
+      charts[canvasId] = new Chart(ctx, {
+        type: "bar",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked },
+            y: { stacked, beginAtZero: true, ticks: { callback: (v) => fmt(v) } },
+          },
+          plugins: { legend: { position: "bottom" } },
+        },
+      });
+    }
+
+    function makeLine(canvasId, labels, datasets) {
+      destroyChart(canvasId);
+      const ctx = document.getElementById(canvasId);
+      charts[canvasId] = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          scales: { y: { beginAtZero: true } },
+          plugins: { legend: { position: "bottom" } },
+        },
+      });
+    }
+
+    function renderCharts() {
+      const m = metrics();
+      const authors = authorList();
+      const scope = scopeData();
+
+      makeDoughnut(
+        "chart-commits",
+        authors,
+        authors.map((a) => m.authors[a].commits)
+      );
+
+      const blameAuthors = Object.keys(scope.blame_lines || {}).sort(
+        (a, b) => scope.blame_lines[b] - scope.blame_lines[a]
+      );
+      makeDoughnut(
+        "chart-blame",
+        blameAuthors.length ? blameAuthors : ["(no blame data)"],
+        blameAuthors.length ? blameAuthors.map((a) => scope.blame_lines[a]) : [1]
+      );
+
+      makeBar(
+        "chart-added",
+        authors,
+        [{
+          label: "Lines added",
+          data: authors.map((a) => scope.historical_added[a] || 0),
+          backgroundColor: "#2563eb",
+        }]
+      );
+
+      makeBar(
+        "chart-deleted",
+        authors,
+        [{
+          label: "Lines deleted",
+          data: authors.map((a) => scope.historical_deleted[a] || 0),
+          backgroundColor: "#dc2626",
+        }]
+      );
+
+      const months = new Set();
+      authors.forEach((a) => Object.keys(m.authors[a].monthly).forEach((mo) => months.add(mo)));
+      const monthLabels = Array.from(months).sort();
+      makeLine(
+        "chart-monthly",
+        monthLabels,
+        authors.map((author, i) => ({
+          label: author,
+          data: monthLabels.map((mo) => m.authors[author].monthly[mo] || 0),
+          borderColor: PALETTE[i % PALETTE.length],
+          backgroundColor: PALETTE[i % PALETTE.length] + "33",
+          tension: 0.25,
+          fill: false,
+        }))
+      );
+
+      makeBar(
+        "chart-weekday",
+        WEEKDAY_ORDER,
+        authors.map((author, i) => ({
+          label: author,
+          data: WEEKDAY_ORDER.map((d) => m.authors[author].weekday[d] || 0),
+          backgroundColor: PALETTE[i % PALETTE.length],
+        })),
+        true
+      );
+
+      const retentionNotice = document.getElementById("retention-notice");
+      if (!hasBlameData()) {
+        destroyChart("chart-retention");
+        retentionNotice.hidden = false;
+        retentionNotice.textContent =
+          "Retention requires blame data. Run git-metrics generate (full blame pass) to populate it.";
+      } else {
+        retentionNotice.hidden = true;
+        const retention = authors.map((a) => {
+          const added = scope.historical_added[a] || 0;
+          const blame = scope.blame_lines[a] || 0;
+          return added ? Math.round((blame / added) * 1000) / 10 : 0;
+        });
+        makeBar(
+          "chart-retention",
+          authors,
+          [{
+            label: "Retention %",
+            data: retention,
+            backgroundColor: "#059669",
+          }]
+        );
+      }
+    }
+
+    function renderTable() {
+      const m = metrics();
+      const scope = scopeData();
+      const blameTotal = Object.values(scope.blame_lines || {}).reduce((a, b) => a + b, 0);
+      const tbody = document.querySelector("#summary-table tbody");
+      tbody.innerHTML = "";
+
+      authorList().forEach((email) => {
+        const a = m.authors[email];
+        const blame = scope.blame_lines[email] || 0;
+        const added = scope.historical_added[email] || 0;
+        const deleted = scope.historical_deleted[email] || 0;
+        const share = blameTotal ? (blame / blameTotal) * 100 : 0;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${email}</strong></td>
+          <td class="num">${fmt(a.commits)}</td>
+          <td class="num">${fmt(a.merge_commits)}</td>
+          <td class="num">${fmt(added)}</td>
+          <td class="num">${fmt(deleted)}</td>
+          <td class="num">${fmt(added - deleted)}</td>
+          <td class="num">${fmt(blame)}</td>
+          <td class="num bar-cell">
+            <div class="mini-bar"><span style="width:${share.toFixed(1)}%"></span></div>
+            ${share.toFixed(1)}%
+          </td>
+          <td class="num">${fmt(a.avg_added_per_commit)}</td>
+          <td>${a.first_commit || "—"} → ${a.last_commit || "—"}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const prefixes = (m.excluded_prefixes || []).map((p) => `<code>${p}</code>`).join(", ");
+      document.getElementById("exclusions").innerHTML =
+        `<strong>Code scope exclusions:</strong> ${prefixes || "none"}. ` +
+        `Binary extensions are always excluded from line counts.`;
+    }
+
+    function renderContributorCards() {
+      const m = metrics();
+      const scope = scopeData();
+      const container = document.getElementById("contributor-cards");
+      container.innerHTML = "";
+
+      authorList().forEach((email) => {
+        const a = m.authors[email];
+        const gitNames = a.names || a.aliases || [];
+        const blame = scope.blame_lines[email] || 0;
+        const files = scope.blame_files[email] || 0;
+        const added = scope.historical_added[email] || 0;
+        const deleted = scope.historical_deleted[email] || 0;
+        const dirs = scope.top_directories_blame[email] || {};
+        const topDirs = Object.entries(dirs).sort((x, y) => y[1] - x[1]).slice(0, 5);
+        const histDirs = Object.entries(a.top_directories || {}).sort(
+          (x, y) => (y[1].added || 0) - (x[1].added || 0)
+        ).slice(0, 5);
+
+        const card = document.createElement("div");
+        card.className = "contributor-card";
+        const emailLine = (a.emails && a.emails.length > 1)
+          ? `Emails: ${a.emails.join(", ")}`
+          : (gitNames.length ? `Git names: ${gitNames.join(", ")}` : "");
+
+        card.innerHTML = `
+          <h3>${email}</h3>
+          <div class="email-line">${emailLine}</div>
+          <div class="stat-grid">
+            <div><span>Commits</span><strong>${fmt(a.commits)}</strong></div>
+            <div><span>Merge commits</span><strong>${fmt(a.merge_commits)}</strong></div>
+            <div><span>Blame lines</span><strong>${fmt(blame)}</strong></div>
+            <div><span>Files (blame)</span><strong>${fmt(files)}</strong></div>
+            <div><span>Added (scope)</span><strong>${fmt(added)}</strong></div>
+            <div><span>Deleted (scope)</span><strong>${fmt(deleted)}</strong></div>
+            <div><span>File touches</span><strong>${fmt(a.file_touches)}</strong></div>
+            <div><span>Retention</span><strong>${added ? pct(blame, added) : "—"}</strong></div>
+          </div>
+          <div class="chip-row">
+            ${gitNames.map((x) => `<span class="chip">${x}</span>`).join("")}
+          </div>
+          <p style="margin:12px 0 4px;font-size:0.8rem;color:var(--muted)">Top dirs (blame, scope)</p>
+          <div class="chip-row">
+            ${topDirs.map(([d, c]) => `<span class="chip">${d}: ${fmt(c)}</span>`).join("") || "<span class='chip'>—</span>"}
+          </div>
+          <p style="margin:12px 0 4px;font-size:0.8rem;color:var(--muted)">Top dirs (historical adds)</p>
+          <div class="chip-row">
+            ${histDirs.map(([d, s]) => `<span class="chip">${d}: +${fmt(s.added)}</span>`).join("") || "<span class='chip'>—</span>"}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function allContributorEmails() {
+      return Object.keys(RAW_METRICS.authors || {}).sort();
+    }
+
+    function parseEmailTokens(value) {
+      return (value || "")
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+    }
+
+    function currentEmailToken(value) {
+      const parts = (value || "").split(",");
+      return parts[parts.length - 1].trim().toLowerCase();
+    }
+
+    function commitRuleEmails(ruleIndex, value) {
+      mergeRules[ruleIndex].emails = parseEmailTokens(value);
+      saveMergeRules(mergeRules);
+      renderAll();
+    }
+
+    function applyEmailSuggestion(input, email) {
+      const value = input.value || "";
+      const lastComma = value.lastIndexOf(",");
+      if (lastComma === -1) {
+        input.value = `${email}, `;
+      } else {
+        input.value = `${value.slice(0, lastComma + 1)} ${email}, `;
+      }
+    }
+
+    function createEmailAutocompleteInput(ruleIndex, initialEmails) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "email-autocomplete";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = "Type to search emails (comma-separated)";
+      input.value = (initialEmails || []).join(", ");
+      input.setAttribute("autocomplete", "off");
+
+      const list = document.createElement("div");
+      list.className = "email-suggestions";
+      list.hidden = true;
+
+      function renderSuggestions() {
+        const selected = new Set(parseEmailTokens(input.value).map(normalizeEmail));
+        const token = currentEmailToken(input.value);
+        const matches = allContributorEmails()
+          .filter((email) => !selected.has(normalizeEmail(email)))
+          .filter((email) => !token || email.toLowerCase().includes(token))
+          .slice(0, 15);
+
+        if (!matches.length) {
+          list.hidden = true;
+          list.innerHTML = "";
+          return;
+        }
+
+        list.innerHTML = matches
+          .map(
+            (email) =>
+              `<button type="button" class="email-suggestion" data-email="${escapeHtml(email)}">${escapeHtml(email)}</button>`
+          )
+          .join("");
+        list.hidden = false;
+      }
+
+      input.addEventListener("input", renderSuggestions);
+      input.addEventListener("focus", renderSuggestions);
+      input.addEventListener("change", () => commitRuleEmails(ruleIndex, input.value));
+      input.addEventListener("blur", () => {
+        setTimeout(() => {
+          list.hidden = true;
+          commitRuleEmails(ruleIndex, input.value);
+        }, 150);
+      });
+
+      list.addEventListener("mousedown", (event) => {
+        const button = event.target.closest(".email-suggestion");
+        if (!button) return;
+        event.preventDefault();
+        applyEmailSuggestion(input, button.dataset.email);
+        commitRuleEmails(ruleIndex, input.value);
+        renderSuggestions();
+        input.focus();
+      });
+
+      wrapper.append(input, list);
+      return wrapper;
+    }
+
+    function renderMergeRules() {
+      const container = document.getElementById("merge-rules");
+      container.innerHTML = "";
+
+      if (!mergeRules.length) {
+        const empty = document.createElement("p");
+        empty.className = "merge-hint";
+        empty.textContent =
+          "No merge rules yet. Add a label and pick emails from autocomplete (comma-separated).";
+        container.appendChild(empty);
+        return;
+      }
+
+      mergeRules.forEach((rule, index) => {
+        const row = document.createElement("div");
+        row.className = "merge-rule";
+
+        const labelInput = document.createElement("input");
+        labelInput.type = "text";
+        labelInput.placeholder = "Display label";
+        labelInput.value = rule.label || "";
+        labelInput.addEventListener("change", () => {
+          mergeRules[index].label = labelInput.value.trim();
+          saveMergeRules(mergeRules);
+          renderAll();
+        });
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.textContent = "Remove";
+        removeBtn.addEventListener("click", () => {
+          mergeRules.splice(index, 1);
+          saveMergeRules(mergeRules);
+          renderMergeRules();
+          renderAll();
+        });
+
+        row.append(
+          labelInput,
+          createEmailAutocompleteInput(index, rule.emails || []),
+          removeBtn
+        );
+        container.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      renderBlameNotice();
+      renderKpis();
+      renderCharts();
+      renderTable();
+      renderContributorCards();
+    }
+
+    document.getElementById("merge-add").addEventListener("click", () => {
+      mergeRules.push({ label: "", emails: [] });
+      saveMergeRules(mergeRules);
+      renderMergeRules();
+    });
+
+    document.getElementById("merge-reset").addEventListener("click", () => {
+      mergeRules = [];
+      saveMergeRules(mergeRules);
+      renderMergeRules();
+      renderAll();
+    });
+
+    renderMeta();
+    renderScopeTabs();
+    renderMergeRules();
+    renderAll();
+  </script>
+</body>
+</html>

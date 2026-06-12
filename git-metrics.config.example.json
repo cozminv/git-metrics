@@ -1,0 +1,21 @@
+{
+  "excluded_path_prefixes": [
+    "test-results/",
+    "frontend/build/",
+    "frontend/e2e/screenshots/"
+  ],
+  "path_scopes": [
+    {
+      "name": "frontend",
+      "label": "Frontend",
+      "prefix": "frontend/",
+      "description": "Paths under frontend/"
+    },
+    {
+      "name": "backend",
+      "label": "Backend",
+      "prefix": "backend/",
+      "description": "Paths under backend/"
+    }
+  ]
+}

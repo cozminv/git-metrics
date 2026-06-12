@@ -1,0 +1,10 @@
+{
+  "name": "git-metrics",
+  "version": "1.0.0",
+  "description": "Git contributor statistics CLI and interactive HTML dashboard",
+  "private": false,
+  "scripts": {
+    "generate": "python generate.py --json",
+    "generate:fast": "python generate.py --json --skip-blame"
+  }
+}
